@@ -1,0 +1,21 @@
+{
+  "name": "tebib-e2e",
+  "private": true,
+  "scripts": {
+    "test": "playwright test --project=desktop --project=mobile --project=api",
+    "test:ui": "playwright test --ui",
+    "test:headed": "playwright test --project=desktop --headed",
+    "test:desktop": "playwright test --project=desktop",
+    "test:mobile": "playwright test --project=mobile",
+    "test:api": "playwright test --project=api",
+    "test:live": "cross-env RUN_LIVE=1 playwright test --project=live",
+    "report": "playwright show-report",
+    "codegen": "playwright codegen http://localhost:5173"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^22.0.0",
+    "cross-env": "^7.0.3",
+    "dotenv": "^16.4.5"
+  }
+}
