@@ -1,5 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 import 'dotenv/config';
+import { SB } from './tests/helpers/env';
+
+if (!SB) {
+  console.warn('\n  WARNING: SUPABASE_URL was not found, so the signed-in tests (premium, user pages, login) will be SKIPPED.\n  Fix: put SUPABASE_URL=... in tebib-e2e/.env (same value as VITE_SUPABASE_URL in your frontend), or set FRONTEND_DIR.\n');
+} else {
+  console.log(`\n  Supabase URL found: ${SB}\n`);
+}
 
 export default defineConfig({
   testDir: './tests',

@@ -27,6 +27,9 @@ export default function MyUsage({ lang }: { lang: 'en' | 'am' }) {
     packs: am ? 'ጥቅሎች በዚህ ማለፊያ' : 'Packs this pass',
     get: (p: number) => (am ? `ፕላስ ያግኙ · ${p} ብር / 30 ቀን` : `Get Plus · ${p} ETB / 30 days`),
     renew: am ? '30 ቀን ጨምር' : 'Add 30 days',
+    renewAgain: am ? 'ፕላስን አድስ' : 'Renew Plus',
+    endsSoon: (d: number) => (am ? `ማለፊያዎ በ${d} ቀን ውስጥ ያበቃል። ተጨማሪ 30 ቀን ይጨምሩ።` : `Your pass ends in ${d} day${d === 1 ? '' : 's'}. Add 30 days to keep access.`),
+    ended: (date: string) => (am ? `የፕላስ ማለፊያዎ በ${date} አብቅቷል። አዳዲስ ጥቅሎችን ለመፍጠር ያድሱ። ቀደም ያሉ ጥቅሎችዎ ይቆያሉ።` : `Your Plus pass ended on ${date}. Renew to create new packs. Your earlier packs stay available.`),
   };
 
   const subscribe = async () => {
@@ -49,6 +52,8 @@ export default function MyUsage({ lang }: { lang: 'en' | 'am' }) {
         <span className="flex items-center gap-2 text-sm font-semibold text-gray-800"><Crown className={`h-4 w-4 ${plus ? 'text-[#b08d57]' : 'text-gray-400'}`} />{t.plan}: {plus ? t.plus : t.free}</span>
         {plus && <span className="text-xs font-medium text-[#7a5d33]">{t.left(me.daysLeft)}</span>}
       </div>
+      {plus && me.daysLeft <= 5 && <p className="mb-3 rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900">{t.endsSoon(me.daysLeft)}</p>}
+      {!plus && me.expiredAt && <p className="mb-3 rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900">{t.ended(new Date(me.expiredAt).toLocaleDateString())}</p>}
       <dl className="space-y-2 text-sm">
         <div className="flex justify-between"><dt className="text-gray-500">{t.qMonth}</dt><dd className="font-semibold text-gray-900">{me.usage.questionsThisMonth}</dd></div>
         <div className="flex justify-between"><dt className="text-gray-500">{t.qAll}</dt><dd className="font-semibold text-gray-900">{me.usage.questionsAllTime}</dd></div>
@@ -56,7 +61,7 @@ export default function MyUsage({ lang }: { lang: 'en' | 'am' }) {
       </dl>
       {config?.enabled && (
         <button onClick={subscribe} disabled={busy} className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-[#b08d57] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#8c6b42] disabled:opacity-60">
-          {busy && <Loader2 className="h-4 w-4 animate-spin" />}{plus ? t.renew : t.get(config.monthlyEtb)}
+          {busy && <Loader2 className="h-4 w-4 animate-spin" />}{plus ? t.renew : me.expiredAt ? t.renewAgain : t.get(config.monthlyEtb)}
         </button>
       )}
     </div>

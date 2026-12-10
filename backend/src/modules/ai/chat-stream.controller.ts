@@ -1,4 +1,4 @@
-import { Body, Controller, Headers, Logger, Post, Res } from '@nestjs/common';
+import { Body, Controller, Headers, Logger, Post, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { randomUUID } from 'crypto';
 import { ChatGraph, ChatSource } from './chat.graph';
@@ -19,6 +19,26 @@ const MAX_SESSIONS = 500;
 export class ChatStreamController {
   private readonly logger = new Logger(ChatStreamController.name);
   private readonly sessions = new Map<string, string[]>();
+  private readonly hits = new Map<string, number[]>();
+
+  /**
+   * Sliding-window limit kept in memory (resets when the server restarts; fine for one server).
+   * Anonymous visitors are limited by IP address, signed-in users by account.
+   * Tune with CHAT_RATE_PER_MIN and CHAT_RATE_PER_DAY in .env. Behind a proxy or host, call app.set('trust proxy', 1) in main.ts so the real IP is seen.
+   */
+  private limited(key: string, perMin: number, perDay: number): boolean {
+    const now = Date.now();
+    const recent = (this.hits.get(key) ?? []).filter((t) => now - t < 86_400_000);
+    const lastMinute = recent.filter((t) => now - t < 60_000).length;
+    if (lastMinute >= perMin || recent.length >= perDay) {
+      this.hits.set(key, recent);
+      return true;
+    }
+    recent.push(now);
+    this.hits.set(key, recent);
+    if (this.hits.size > 5000) this.hits.delete(this.hits.keys().next().value as string);
+    return false;
+  }
 
   constructor(private readonly chatGraph: ChatGraph) {}
 
@@ -44,8 +64,18 @@ export class ChatStreamController {
   async stream(
     @Body() body: { message?: string; language?: string; sessionId?: string },
     @Headers('authorization') authHeader: string | undefined,
+    @Req() req: any,
     @Res() res: Response,
   ) {
+    // limits first, so a flood is refused before any work (or AI cost) happens
+    const userId0 = await this.userIdFromAuth(authHeader);
+    const perMin = Number(process.env.CHAT_RATE_PER_MIN ?? (userId0 ? 20 : 8));
+    const perDay = Number(process.env.CHAT_RATE_PER_DAY ?? (userId0 ? 300 : 60));
+    if (this.limited(userId0 ? `u:${userId0}` : `ip:${req?.ip ?? 'unknown'}`, perMin, perDay)) {
+      res.status(429).json({ success: false, message: 'Too many questions. Please wait a minute and try again.' });
+      return;
+    }
+
     const message = typeof body?.message === 'string' ? body.message.trim() : '';
     const language: 'en' | 'am' = body?.language === 'am' ? 'am' : 'en';
     const sessionId = body?.sessionId && UUID_RE.test(body.sessionId) ? body.sessionId : randomUUID();
@@ -71,15 +101,13 @@ export class ChatStreamController {
     };
 
     try {
-      const userIdPromise = this.userIdFromAuth(authHeader); // runs while the model works
+      const userIdPromise = Promise.resolve(userId0);
       const history = this.sessions.get(sessionId) ?? [];
       let finalResponse = '';
       let finalSources: ChatSource[] = [];
-      let decision = 'rag';
 
       for await (const evt of this.chatGraph.stream(message, language, history)) {
         if (clientGone) break;
-        if (evt.type === 'meta') decision = evt.decision;
         if (evt.type === 'done') {
           finalResponse = evt.response;
           finalSources = evt.sources;
@@ -100,8 +128,6 @@ export class ChatStreamController {
             language_used: language,
             session_id: sessionId,
             sources: finalSources,
-            // a question counts as unanswered when it needed facts but nothing verified matched
-            answered: decision !== 'rag' || finalSources.length > 0,
           },
         ]);
         if (error) this.logger.warn(`chat_history insert failed: ${error.message}`);

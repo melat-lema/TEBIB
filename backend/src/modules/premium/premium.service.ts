@@ -104,7 +104,15 @@ export class PremiumService {
       packsUsed = r.count ?? 0;
     }
 
+    // If there is no active pass, tell the UI when the last one ended so it can say so plainly
+    let expiredAt: string | null = null;
+    if (!sub) {
+      const last = await supabase.from('subscriptions').select('ends_at').eq('user_id', user.id).order('ends_at', { ascending: false }).limit(1).maybeSingle();
+      expiredAt = last.data?.ends_at ?? null;
+    }
+
     return {
+      expiredAt,
       plan: sub ? 'plus' : 'free',
       endsAt: sub?.ends_at ?? null,
       daysLeft: sub ? Math.max(0, Math.ceil((new Date(sub.ends_at).getTime() - Date.now()) / DAY)) : 0,

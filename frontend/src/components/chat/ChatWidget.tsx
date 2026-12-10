@@ -1,3 +1,4 @@
+// src/components/chat/ChatWidget.tsx
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, X, Send, Bot, User, AlertCircle, RotateCcw, ExternalLink } from 'lucide-react';
@@ -32,6 +33,7 @@ const copy = {
     disclaimer: 'AI can make mistakes. Verify important info with official offices.',
     error: "I couldn't reach the server. Please check your connection and try again.",
     newChat: 'New chat',
+    tooMany: 'You are asking very quickly. Please wait a minute and try again.',
   },
   am: {
     greeting: 'ሰላም! እኔ የጠቢብ AI ረዳት ነኝ። ስለ ኢትዮጵያ መንግስት አገልግሎቶች፣ ክፍያዎች ወይም መስፈርቶች ማንኛውንም ይጠይቁኝ።',
@@ -44,6 +46,7 @@ const copy = {
     disclaimer: 'AI ሊሳሳት ይችላል። አስፈላጊ መረጃን ከኦፊሴላዊ መስሪያ ቤቶች ያረጋግጡ።',
     error: 'ከአገልጋዩ ጋር መገናኘት አልተቻለም። እባክዎ ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።',
     newChat: 'አዲስ ውይይት',
+    tooMany: 'በጣም በፍጥነት እየጠየቁ ነው። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።',
   },
 };
 
@@ -98,6 +101,10 @@ export default function ChatWidget({ lang = 'en' }: { lang?: 'en' | 'am' }) {
           },
           body: JSON.stringify({ message: text, language: lang, sessionId }),
         });
+        if (res.status === 429) {
+          patchLast({ text: t.tooMany, isError: true, streaming: false });
+          return;
+        }
         if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
 
         const reader = res.body.getReader();

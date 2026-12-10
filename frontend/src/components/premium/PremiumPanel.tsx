@@ -31,6 +31,7 @@ const copy = {
     creating: 'Preparing your pack…',
     notReady: (f: number, m: number) => `Packs are not available for this service yet. We have ${f} of the ${m} verified facts needed to prepare a reliable one.`,
     availableNow: 'Available now for:',
+    ended: (d: string) => `Your Plus pass ended on ${d}. Renew to create new packs. Your earlier packs stay available below.`,
     off: 'Payments are being set up. Please check back soon.',
     myPacks: 'Your packs',
     none: 'No packs yet.',
@@ -63,6 +64,7 @@ const copy = {
     creating: 'ጥቅልዎን በማዘጋጀት ላይ…',
     notReady: (f: number, m: number) => `ለዚህ አገልግሎት ጥቅሎች ገና አይገኙም። አስተማማኝ ጥቅል ለማዘጋጀት ከሚያስፈልጉት ${m} የተረጋገጡ መረጃዎች ${f} አሉን።`,
     availableNow: 'አሁን የሚገኝባቸው፡',
+    ended: (d: string) => `የፕላስ ማለፊያዎ በ${d} አብቅቷል። አዳዲስ ጥቅሎችን ለመፍጠር ያድሱ። ቀደም ያሉ ጥቅሎችዎ ከታች ይቆያሉ።`,
     off: 'ክፍያ በመዘጋጀት ላይ ነው። እባክዎ በቅርቡ ይመለሱ።',
     myPacks: 'የእርስዎ ጥቅሎች',
     none: 'ገና ጥቅል የለም።',
@@ -184,6 +186,7 @@ export default function PremiumPanel({ open, onClose, service, lang }: Props) {
                       <p className="mt-4 flex items-center gap-2 rounded-lg bg-gray-100 p-3 text-sm text-gray-600"><Lock className="h-4 w-4" />{t.off}</p>
                     ) : !active ? (
                       <div className="mt-5">
+                        {me.expiredAt && <p className="mb-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{t.ended(new Date(me.expiredAt).toLocaleDateString())}</p>}
                         <button onClick={subscribe} disabled={busy !== null} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#b08d57] py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#8c6b42] disabled:opacity-60">
                           {busy === 'pay' ? <><Loader2 className="h-4 w-4 animate-spin" />{t.paying}</> : t.subscribe(config.monthlyEtb)}
                         </button>
