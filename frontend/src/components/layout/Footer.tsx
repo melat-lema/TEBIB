@@ -3,7 +3,7 @@ import { FaFacebookF } from "react-icons/fa6";
 import { FaInstagram } from "react-icons/fa6";
 import { FaLinkedinIn } from "react-icons/fa6";
 import { motion } from "framer-motion";
-import img from "../../assets/logo.png";
+import img from "../../assets/Logo.png";
 const Footer = () => {
   return (
     <footer className="bg-[#f4f4f5] border-t border-gray-200">
