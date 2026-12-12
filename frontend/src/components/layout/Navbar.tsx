@@ -4,7 +4,7 @@ import { FiChevronDown } from 'react-icons/fi';
 import { Menu, X, Bot, FileText, Search, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import img from '../../assets/logo.png';
-
+// logo
 const links = [
   { href: '#services', label: 'Services', Icon: Bot },
   { href: '#why', label: 'Why Tebib', Icon: Sparkles },
