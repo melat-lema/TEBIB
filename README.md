@@ -43,7 +43,7 @@ The idea that shapes everything: **users only ever see facts that a person has r
 | Layer | Tech |
 |---|---|
 | Frontend | React, Vite, TypeScript, Tailwind CSS, Framer Motion, three.js (`@react-three/fiber`) |
-| Backend | NestJS, LangGraph, cheerio + axios (scraper) |
+| Backend | NestJS, LangGraph, RAG,  cheerio + axios (scraper) |
 | Data and auth | Supabase (Postgres, pgvector, Auth, Row Level Security) |
 | AI | Google Gemini (answers and extraction) and `gemini-embedding-2` (768-dim embeddings) |
 | Payments | Chapa |
